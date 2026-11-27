@@ -26,3 +26,21 @@ class TransferRequest(BaseModel):
         if self.from_account_id==self.to_account_id:
             raise ValueError("Cannot transfer to same account")
         return self
+
+class TransactionEntryOut(BaseModel):
+    account_id:uuid.UUID
+    account_type:str
+    account_code:str|None
+    amount:int
+    is_mine:bool
+    
+class TransactionDetail(BaseModel):
+    id:uuid.UUID
+    type:str
+    status:str
+    amount:int
+    description:str | None
+    reverse_transaction_id: uuid.UUID | None
+    created_at: datetime
+    entries: list[TransactionEntryOut]
+
