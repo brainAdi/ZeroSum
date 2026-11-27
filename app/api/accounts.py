@@ -1,14 +1,15 @@
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_current_user, get_db
 from app.models.accounts import Account
 from app.models.users import User
-from app.schemas.account import BalanceOut
+from app.schemas.account import BalanceOut, StatementPage
 from app.schemas.auth import AccountOut
+from app.services.statement import get_statement_page
 
 router=APIRouter(prefix="/accounts", tags=["accounts"])
 
@@ -51,3 +52,15 @@ async def get_balance(account:Account=Depends(get_owned_account)):
         currency=account.currency,
         balance=account.cached_balance,
     )
+    
+@router.get("/{account_id}/statement",response_model=StatementPage)
+async def get_statement(
+    account:Account=Depends(get_owned_account),
+    db:AsyncSession=Depends(get_db),
+    limit:int=Query(20, ge=1, le=100),
+    cursor:str | None=None
+):
+    try:
+        return await get_statement_page(db, account.id, limit, cursor)
+    except ValueError:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid Cursor")
