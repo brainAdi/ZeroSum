@@ -13,3 +13,10 @@ class AccountNotFoundError(LedgerError):
     
 class InsufficientFundsError(LedgerError):
     """Source account balance is lower than the amount."""
+
+class IdempotencyMismatchError(Exception):
+    """Same Key resused with a different state"""
+
+class IdempotencyInProgressError(Exception):
+     """Same key, original request has not yet finished"""
+    
