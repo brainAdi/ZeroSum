@@ -16,7 +16,7 @@ class storedResponse:
 
 def hash_request(route: str, payload: dict)->str:
     data=json.dumps({"route":route, "body":payload}, sort_keys=True, default=str)
-    hashlib.sha256(data.encode()).hexdigest()
+    return hashlib.sha256(data.encode()).hexdigest()
 
 async def begin(db: AsyncSession, user_id: uuid.UUID, key:str,  request_hash: str) -> storedResponse | None:
     claimed=await db.scalar(

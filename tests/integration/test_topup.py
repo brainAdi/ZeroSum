@@ -9,7 +9,7 @@ async def test_topup_updates_balance_and_ledger_sums_to_zero(
     r = await client.post(
         "/api/v1/topups",
         json={"account_id": alice["account_id"], "amount": 100000},
-        headers=alice["headers"],
+        headers={**alice["headers"], "Idempotency-Key": "smoke-topup-0001"},
     )
     assert r.status_code == 201
 

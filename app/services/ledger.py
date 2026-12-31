@@ -15,7 +15,13 @@ class Movement:
     from_account_id:uuid.UUID
     to_account_id:uuid.UUID
     amount:int
-    
+
+async def get_bank_account_id(db: AsyncSession) -> uuid.UUID:
+    bank_id = await db.scalar(select(Account.id).where(Account.code == "BANK"))
+    if bank_id is None:
+        raise AccountNotFoundError("Bank account is not seeded")
+    return bank_id
+
 def validate_movements(movements:list[Movement])->None:
     if not movements:
         raise InvalidEntryError("A transaction needs at least one movement.")

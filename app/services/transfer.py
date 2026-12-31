@@ -1,5 +1,6 @@
 import uuid
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AccountNotFoundError, InsufficientFundsError, InvalidEntryError
@@ -15,8 +16,19 @@ async def transfer(
     amount:int,
     description:str | None=None
 )->Transaction:
-    source=await db.get(Account, from_account_id)
-    dest=await db.get(Account, to_acccount_id)
+    ids = sorted({from_account_id, to_acccount_id})
+    rows = (
+        await db.scalars(
+            select(Account)
+            .where(Account.id.in_(ids))
+            .order_by(Account.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+    ).all()
+    accounts = {acc.id: acc for acc in rows}
+    source = accounts.get(from_account_id)
+    dest = accounts.get(to_acccount_id)
     if source is None or dest is None:
         raise AccountNotFoundError("Account not found")
     if dest.type != "USER":
