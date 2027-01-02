@@ -18,6 +18,19 @@ async def engine():
     eng= create_async_engine(url,poolclass=NullPool)
     async with eng.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        await conn.execute(text("""
+            CREATE OR REPLACE FUNCTION prevent_ledger_mutation() RETURNS trigger AS $$
+            BEGIN
+                RAISE EXCEPTION 'ledger_entries is append-only: % is not allowed', TG_OP;
+            END;
+            $$ LANGUAGE plpgsql
+        """))
+        await conn.execute(text('DROP TRIGGER IF EXISTS ledger_entries_append_only ON "LedgerEntry"'))
+        await conn.execute(text("""
+            CREATE TRIGGER ledger_entries_append_only
+            BEFORE UPDATE OR DELETE ON "LedgerEntry"
+            FOR EACH ROW EXECUTE FUNCTION prevent_ledger_mutation()
+        """))
         tables = ", ".join(f'"{t.name}"' for t in Base.metadata.sorted_tables)
         await conn.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
         await conn.execute(
